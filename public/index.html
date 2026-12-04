@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="light" data-bs-navbar-position="vertical" data-width="fluid">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的资料库</title>
+<script>
+  // Apply the saved layout before first paint (no flash of the default layout).
+  // Keys mirror applyLayout() in app.js; defaults: vertical + fluid + light.
+  (function () {
+    try {
+      var s = JSON.parse(localStorage.getItem('pv-layout') || '{}');
+      var d = document.documentElement;
+      d.dataset.bsNavbarPosition = s.nav === 'top' ? 'horizontal' : 'vertical';
+      d.dataset.width = s.width === 'boxed' ? 'boxed' : 'fluid';
+      d.dataset.bsTheme = s.theme === 'dark' ? 'dark' : 'light';
+    } catch (e) { /* defaults stay */ }
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.0/dist/css/tabler.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.37.1/dist/tabler-icons.min.css">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+
+  <!-- ===== Vertical sidebar (default layout) =====
+       Tabler switches between this and the top bar purely via
+       <html data-bs-navbar-position="vertical|horizontal"> — see app.js.
+       Structure: brand → search → dashboard → accordion sections
+       (each expands to 全部 / per-tag / 未打标签 sub-items) → settings
+       pinned at the very bottom, separated from the content nav. -->
+  <aside class="navbar navbar-vertical navbar-expand-lg" id="sidebar">
+    <div class="container-fluid">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="展开或收起导航">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="navbar-brand">
+        <a href="#" class="text-reset text-decoration-none fw-bold d-inline-flex align-items-center gap-2" data-goto="dashboard"><svg class="brand-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="brand-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#066fd1"/><stop offset="1" stop-color="#04417e"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#brand-g1)"/><circle cx="32" cy="26" r="9" fill="#ffffff"/><path d="M27.75 32 L36.25 32 L40 48.5 L24 48.5 Z" fill="#ffffff"/></svg>个人仓库</a>
+      </div>
+      <div class="collapse navbar-collapse" id="sidebar-menu">
+        <div class="px-2 pt-lg-3">
+          <div class="input-icon">
+            <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+            <input class="form-control sidebar-search" type="search" placeholder="全局搜索…" aria-label="全局搜索">
+          </div>
+        </div>
+        <ul class="navbar-nav pt-2">
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-goto="dashboard">
+              <span class="nav-link-icon"><i class="ti ti-layout-dashboard"></i></span>
+              <span class="nav-link-title">仪表盘</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-bs-toggle="collapse" data-bs-target="#sub-memory" aria-expanded="false" aria-controls="sub-memory">
+              <span class="nav-link-icon"><i class="ti ti-brain"></i></span>
+              <span class="nav-link-title">AI 记忆</span>
+              <span class="nav-link-chevron ms-auto"><i class="ti ti-chevron-down"></i></span>
+            </a>
+            <div class="collapse" id="sub-memory">
+              <ul class="nav flex-column sub-nav" data-subnav="memory"></ul>
+            </div>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-bs-toggle="collapse" data-bs-target="#sub-resources" aria-expanded="false" aria-controls="sub-resources">
+              <span class="nav-link-icon"><i class="ti ti-books"></i></span>
+              <span class="nav-link-title">资源</span>
+              <span class="nav-link-chevron ms-auto"><i class="ti ti-chevron-down"></i></span>
+            </a>
+            <div class="collapse" id="sub-resources">
+              <ul class="nav flex-column sub-nav" data-subnav="resources"></ul>
+            </div>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-bs-toggle="collapse" data-bs-target="#sub-accounts" aria-expanded="false" aria-controls="sub-accounts">
+              <span class="nav-link-icon"><i class="ti ti-key"></i></span>
+              <span class="nav-link-title">账号目录</span>
+              <span class="nav-link-chevron ms-auto"><i class="ti ti-chevron-down"></i></span>
+            </a>
+            <div class="collapse" id="sub-accounts">
+              <ul class="nav flex-column sub-nav" data-subnav="accounts"></ul>
+            </div>
+          </li>
+        </ul>
+        <div class="navbar-footer">
+          <a class="nav-link d-flex align-items-center gap-2" href="#" data-goto="settings">
+            <i class="ti ti-settings"></i><span>设置</span>
+          </a>
+          <form method="post" action="/logout" class="logout-form">
+            <button type="submit" class="nav-link d-flex align-items-center gap-2">
+              <i class="ti ti-logout"></i><span>退出登录</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== Top navbar (alternative layout, shown when nav=top) =====
+       Accordion degrades to plain section links here; filtering is done
+       with the chip rows above the content instead. -->
+  <header class="navbar navbar-expand-md d-print-none" id="topbar">
+    <div class="container-fluid width-slot">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topbar-menu" aria-controls="topbar-menu" aria-expanded="false" aria-label="展开或收起导航">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="navbar-brand">
+        <a href="#" class="text-reset text-decoration-none fw-bold d-inline-flex align-items-center gap-2" data-goto="dashboard"><svg class="brand-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="brand-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#066fd1"/><stop offset="1" stop-color="#04417e"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#brand-g2)"/><circle cx="32" cy="26" r="9" fill="#ffffff"/><path d="M27.75 32 L36.25 32 L40 48.5 L24 48.5 Z" fill="#ffffff"/></svg>个人仓库</a>
+      </div>
+      <div class="collapse navbar-collapse" id="topbar-menu">
+        <ul class="navbar-nav">
+          <li class="nav-item"><a class="nav-link" href="#" data-goto="dashboard"><i class="ti ti-layout-dashboard me-1"></i>仪表盘</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" data-goto-section="memory"><i class="ti ti-brain me-1"></i>AI 记忆</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" data-goto-section="resources"><i class="ti ti-books me-1"></i>资源</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" data-goto-section="accounts"><i class="ti ti-key me-1"></i>账号目录</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" data-goto="settings"><i class="ti ti-settings me-1"></i>设置</a></li>
+          <li class="nav-item">
+            <form method="post" action="/logout" class="logout-form">
+              <button type="submit" class="nav-link"><i class="ti ti-logout me-1"></i>退出登录</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== Content ===== -->
+  <div class="page-wrapper">
+    <div class="page-header d-print-none">
+      <div class="container-fluid width-slot">
+        <div class="row align-items-center">
+          <div class="col">
+            <h2 class="page-title" id="page-title">仪表盘</h2>
+            <div class="text-secondary small mt-1" id="page-subtitle">记忆 · 资源 · 账号目录 · 待办（密码在 Bitwarden 里，这里不存明文密码）</div>
+          </div>
+          <div class="col-auto ms-auto">
+            <button id="btn-new" class="btn btn-primary" hidden><i class="ti ti-plus me-1"></i>新建</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="container-fluid width-slot">
+
+        <!-- ============ Dashboard view ============ -->
+        <section id="view-dashboard">
+          <div class="card mb-3">
+            <div class="card-body">
+              <div class="input-icon">
+                <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+                <input id="dash-search" class="form-control form-control-lg" type="search" placeholder="全局搜索：记忆 / 资源 / 账号 / 待办…" aria-label="全局搜索">
+              </div>
+              <div id="search-results" class="mt-3" hidden></div>
+            </div>
+          </div>
+
+          <div id="stat-cards" class="row row-cards mb-1"></div>
+          <div id="tidy-alerts" class="mb-3"></div>
+
+          <!-- Todos + automations side by side on the dashboard
+               (todos per user's spec live here, no separate section) -->
+          <div class="row row-cards mb-3">
+          <div class="col-12 col-lg-6">
+          <div class="card h-100" id="todo-card">
+            <div class="card-header">
+              <h3 class="card-title"><i class="ti ti-list-check me-2"></i>待办备忘</h3>
+              <span class="badge bg-primary-lt ms-2" id="todo-open-count"></span>
+              <div class="card-actions">
+                <button type="button" class="btn btn-icon btn-primary" id="todo-add-toggle" title="新增待办" aria-label="新增待办"><i class="ti ti-plus"></i></button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="todo-add-wrap" hidden>
+              <form id="todo-add-form" class="row g-2 align-items-end">
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="todo-new-title">新待办</label>
+                  <input id="todo-new-title" class="form-control" type="text" placeholder="要做的事…">
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label" for="todo-new-due">到期日期（可选）</label>
+                  <input id="todo-new-due" class="form-control" type="date">
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label" for="todo-new-remind">提醒时间（可选）</label>
+                  <input id="todo-new-remind" class="form-control" type="datetime-local">
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="todo-new-note">备注（可选）</label>
+                  <input id="todo-new-note" class="form-control" type="text" placeholder="可选">
+                </div>
+                <div class="col-12">
+                  <div id="todo-new-tags"></div>
+                </div>
+                <div class="col-6 col-md-2">
+                  <button type="submit" class="btn btn-primary w-100"><i class="ti ti-plus me-1"></i>添加</button>
+                </div>
+                <div class="col-6 col-md-2">
+                  <button type="button" class="btn btn-outline-secondary w-100" id="todo-add-cancel">取消</button>
+                </div>
+              </form>
+              </div>
+
+              <form id="todo-edit-form" class="border rounded p-3 mt-3" hidden>
+                <div class="fw-bold mb-2"><i class="ti ti-pencil me-1"></i>编辑待办</div>
+                <div class="row g-2">
+                  <div class="col-12 col-md-6">
+                    <label class="form-label" for="todo-edit-title">标题</label>
+                    <input id="todo-edit-title" class="form-control" type="text">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label" for="todo-edit-due">到期日期</label>
+                    <input id="todo-edit-due" class="form-control" type="date">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label" for="todo-edit-remind">提醒时间</label>
+                    <input id="todo-edit-remind" class="form-control" type="datetime-local">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="todo-edit-note">备注</label>
+                    <input id="todo-edit-note" class="form-control" type="text" placeholder="可选">
+                  </div>
+                  <div class="col-12">
+                    <div id="todo-edit-tags"></div>
+                  </div>
+                  <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-outline-secondary" id="todo-edit-cancel">取消</button>
+                  </div>
+                </div>
+              </form>
+
+              <!-- Inline delete confirmation: app.js moves this single node
+                   directly under the todo row being deleted (no native
+                   confirm() dialog). -->
+              <div id="todo-delete-confirm" class="todo-delete-confirm" hidden>
+                <span class="text-danger fw-bold" id="todo-delete-text"><i class="ti ti-alert-triangle me-1"></i>确定删除这条待办？</span>
+                <span class="ms-auto d-flex gap-2">
+                  <button type="button" class="btn btn-sm btn-danger" id="todo-delete-yes">确认删除</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="todo-delete-no">取消</button>
+                </span>
+              </div>
+
+              <div id="todo-groups" class="mt-3"></div>
+            </div>
+          </div>
+          </div>
+
+          <div class="col-12 col-lg-6">
+          <div class="card h-100" id="automation-card">
+            <div class="card-header">
+              <h3 class="card-title"><i class="ti ti-robot me-2"></i>自动化任务</h3>
+              <span class="text-secondary small ms-2">由 Muse 维护</span>
+            </div>
+            <div class="card-body">
+              <div id="automation-list"></div>
+            </div>
+          </div>
+          </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3 class="card-title"><i class="ti ti-history me-2"></i>最近动态</h3></div>
+            <div class="list-group list-group-flush" id="activity-list"></div>
+          </div>
+        </section>
+
+        <!-- ============ Section view (memory / resources / accounts) ============ -->
+        <section id="view-section" hidden>
+          <div class="mb-3">
+            <input id="search" class="form-control" type="search" placeholder="搜索标题、正文、标签…" aria-label="搜索">
+          </div>
+          <div id="tag-chips" class="chip-scroll mb-2"></div>
+          <div id="source-chips" class="chip-scroll mb-2" hidden></div>
+          <div id="level-chips" class="chip-scroll mb-2" hidden></div>
+          <div id="date-filter-row" class="d-flex align-items-center gap-2 flex-wrap mb-3" hidden>
+            <label class="form-label mb-0" for="date-filter"><i class="ti ti-calendar me-1"></i>记忆日期</label>
+            <input id="date-filter" class="form-control form-control-sm w-auto" type="date" aria-label="按记忆日期筛选（记忆）">
+            <button id="date-filter-clear" type="button" class="btn btn-sm btn-outline-secondary" hidden>清除</button>
+          </div>
+
+          <div id="list" class="row row-cards"></div>
+          <div id="list-pagination" class="mt-3"></div>
+
+          <div id="empty" class="empty" hidden>
+            <p class="empty-title">这里还没有内容</p>
+            <p class="empty-subtitle text-secondary">点右上角「新建」添加第一条。</p>
+          </div>
+
+          <section id="editor" class="card mt-3" hidden>
+            <div class="card-header"><h3 class="card-title" id="editor-title">新建</h3></div>
+            <div class="card-body">
+              <!-- item fields (memory / resources) -->
+              <div id="item-fields">
+                <div class="mb-3">
+                  <label class="form-label" for="f-title">标题</label>
+                  <input id="f-title" class="form-control" type="text">
+                </div>
+                <div class="mb-3" id="source-field" hidden>
+                  <label class="form-label">来源（点选）</label>
+                  <div id="f-source-picker"></div>
+                </div>
+                <div class="mb-3" id="date-field" hidden>
+                  <label class="form-label" for="f-date">记忆日期（这条记忆归属的那一天）</label>
+                  <input id="f-date" class="form-control" type="date">
+                </div>
+                <div class="mb-3" id="level-field" hidden>
+                  <label class="form-label" for="f-level">层级</label>
+                  <select id="f-level" class="form-select">
+                    <option value="short">短期（日记、当天发生的事）</option>
+                    <option value="long">长期（三个月后还成立的事实、偏好、决定）</option>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">标签（点选已有标签）</label>
+                  <div id="f-tags-picker"></div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="f-body">正文（Markdown）</label>
+                  <textarea id="f-body" class="form-control" rows="12"></textarea>
+                </div>
+              </div>
+              <!-- account fields -->
+              <div id="account-fields" hidden>
+                <div class="mb-3">
+                  <label class="form-label" for="a-name">网站名</label>
+                  <input id="a-name" class="form-control" type="text">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="a-category">分类</label>
+                  <input id="a-category" class="form-control" type="text" placeholder="例如：开发 / 社交 / 邮箱">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="a-login">登录地址</label>
+                  <input id="a-login" class="form-control" type="url" placeholder="https://…">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="a-hint">账号提示（非密码，如邮箱尾号）</label>
+                  <input id="a-hint" class="form-control" type="text">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="a-note">备注</label>
+                  <input id="a-note" class="form-control" type="text">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">标签（点选已有标签）</label>
+                  <div id="a-tags-picker"></div>
+                </div>
+                <p class="text-danger small mb-0">这里只存非敏感信息。密码 / 密钥请存进 Bitwarden，不要填到这里。</p>
+              </div>
+            </div>
+            <div class="card-footer d-flex gap-2">
+              <button id="btn-save" class="btn btn-primary">保存</button>
+              <button id="btn-cancel" class="btn btn-outline-secondary">取消</button>
+              <button id="btn-delete" class="btn btn-outline-danger ms-auto" hidden>删除</button>
+            </div>
+          </section>
+
+          <!-- Inline delete confirmation for section entries: app.js moves
+               this single node directly under the entry card being deleted
+               (same pattern as the todo bar — no native confirm() dialog). -->
+          <div id="entry-delete-confirm" class="entry-delete-confirm" hidden>
+            <span class="text-danger fw-bold" id="entry-delete-text"><i class="ti ti-alert-triangle me-1"></i>确定删除这一条？</span>
+            <span class="ms-auto d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-danger" id="entry-delete-yes">确认删除</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="entry-delete-no">取消</button>
+            </span>
+          </div>
+        </section>
+
+        <!-- ============ Settings view ============ -->
+        <section id="view-settings" hidden>
+          <div class="card mb-3">
+            <div class="card-header"><h3 class="card-title"><i class="ti ti-layout me-2"></i>界面布局</h3></div>
+            <div class="card-body">
+              <div class="layout-settings" aria-label="布局设置"></div>
+              <p class="text-secondary small mb-0 mt-2">点选立即生效，保存在这台设备的浏览器里。</p>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-header"><h3 class="card-title"><i class="ti ti-tags me-2"></i>标签管理</h3></div>
+            <div class="card-body">
+              <p class="text-secondary small">标签按区分池、互不干扰：每个区只能点选自己池里的标签，不能随手新建，这是为了防标签越用越多、出现重复。先选区，再管理该区的标签；改名/合并会自动更新本区引用它的内容。</p>
+              <div class="row g-2 mb-3">
+                <div class="col-12 col-md-3">
+                  <select id="tag-admin-section" class="form-select" aria-label="选择要管理标签的区">
+                    <option value="memory">AI 记忆</option>
+                    <option value="resources">资源</option>
+                    <option value="accounts">账号目录</option>
+                    <option value="todos">待办</option>
+                  </select>
+                </div>
+                <div class="col-8 col-md-5"><input id="tag-new-name" class="form-control" type="text" placeholder="新标签名"></div>
+                <div class="col-4 col-md-2"><button id="tag-create" class="btn btn-primary w-100">新建标签</button></div>
+              </div>
+              <div id="tag-admin-list"></div>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-header"><h3 class="card-title"><i class="ti ti-robot me-2"></i>来源管理（AI 记忆来源）</h3></div>
+            <div class="card-body">
+              <p class="text-secondary small">记忆的来源名单（如 GPT、Gemini）。改名会自动更新所有标了该来源的记忆。</p>
+              <div class="row g-2 mb-3">
+                <div class="col-8 col-md-6"><input id="source-new-name" class="form-control" type="text" placeholder="新来源名"></div>
+                <div class="col-4 col-md-2"><button id="source-create" class="btn btn-primary w-100">新建来源</button></div>
+              </div>
+              <div id="source-admin-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3 class="card-title"><i class="ti ti-book me-2"></i>写入规范</h3></div>
+            <div class="card-body">
+              <p class="text-secondary small">所有接入仓库的 AI 按同一份规范写记忆、建标签。MCP 客户端用 vault_guide 工具读，REST 客户端读 GET /api/guide，内容同源。</p>
+              <pre id="guide-text" class="mb-0" style="white-space: pre-wrap;">加载中…</pre>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <footer class="footer footer-transparent d-print-none">
+      <div class="container-fluid width-slot">
+        <span class="text-secondary small">personal-vault · 示例数据，非真实内容</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- Layout-settings groups, rendered into the settings page by app.js. -->
+<template id="layout-settings-template">
+  <div class="layout-setting">
+    <span class="layout-setting-label">导航</span>
+    <div class="btn-group btn-group-sm" role="group" aria-label="导航布局">
+      <button type="button" class="btn" data-layout-set="nav" data-layout-value="vertical">垂直</button>
+      <button type="button" class="btn" data-layout-set="nav" data-layout-value="top">顶部</button>
+    </div>
+  </div>
+  <div class="layout-setting">
+    <span class="layout-setting-label">宽度</span>
+    <div class="btn-group btn-group-sm" role="group" aria-label="内容宽度">
+      <button type="button" class="btn" data-layout-set="width" data-layout-value="fluid">流体</button>
+      <button type="button" class="btn" data-layout-set="width" data-layout-value="boxed">定宽</button>
+    </div>
+  </div>
+  <div class="layout-setting">
+    <span class="layout-setting-label">主题</span>
+    <div class="btn-group btn-group-sm" role="group" aria-label="主题">
+      <button type="button" class="btn" data-layout-set="theme" data-layout-value="light">浅色</button>
+      <button type="button" class="btn" data-layout-set="theme" data-layout-value="dark">深色</button>
+    </div>
+  </div>
+</template>
+
+<!-- Floating back-to-top: app.js reveals it after ~one viewport of
+     scroll and glides back up with the shared scroll behaviour. -->
+<button id="btn-back-top" type="button" class="btn btn-primary btn-icon back-to-top" aria-label="回到顶部" hidden><i class="ti ti-arrow-up"></i></button>
+
+<script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.0/dist/js/tabler.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+/* Panel skin: Tabler (@tabler/core 1.8.0 via jsDelivr CDN, see index.html).
+   This file only holds the panel's own bits on top of Tabler:
+   layout switching (width), the layout-settings control, small content
+   tweaks, and a structural fallback for when the CDN is unreachable. */
+
+/* Bootstrap/Tabler components use display:flex/block, which would override
+   the UA [hidden] rule — restore it. */
+[hidden] { display: none !important; }
+
+/* ---- base font scaling --------------------------------------------------
+   The whole UI scales from ONE root size: Tabler/Bootstrap are rem-based,
+   so setting <html> font-size from --vault-base-font scales every part
+   proportionally (headings stay bigger, small text stays smaller — the
+   relative sizes are Tabler's own). Phones use the mobile variable.
+   To retune the panel's text size, change these two values only. */
+:root {
+  --vault-base-font: 17px;
+  --vault-base-font-mobile: 16px;
+
+  /* ---- motion tokens (one language for the whole panel) ----------------
+     Durations and easings follow Material 3's published motion system —
+     the same tokens mature products ship — mapped onto Tabler/Bootstrap
+     components: short (120ms) for press feedback, standard (200ms) for
+     state changes and chips, slow (320ms) for view entrances and larger
+     expands. Easings: emphasized (fast start, gentle settle) for state
+     changes, emphasized-decelerate for entrances, emphasized-accelerate
+     for exits, and a gentle spring curve for the tag-pick pop. Only
+     transform/opacity/height are ever animated (compositor-friendly). */
+  --vault-dur-fast: 120ms;
+  --vault-dur: 200ms;
+  --vault-dur-slow: 320ms;
+  --vault-ease: cubic-bezier(0.2, 0, 0, 1);
+  --vault-ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --vault-ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --vault-ease-spring: cubic-bezier(0.34, 1.35, 0.4, 1);
+}
+html { font-size: var(--vault-base-font); }
+@media (max-width: 575.98px) {
+  html { font-size: var(--vault-base-font-mobile); }
+}
+
+/* ---- brand logo ---------------------------------------------------------
+   public/logo.svg (self-drawn: Tabler-blue gradient rounded square +
+   white keyhole). It carries its own colours, so it reads identically
+   in light and dark themes. NOT Tabler's .navbar-brand-image — that
+   class whitens artwork via a brightness/invert filter on dark
+   navbars, which would bleach the gradient. */
+.brand-logo { width: 2rem; height: 2rem; flex: 0 0 auto; }
+
+/* ---- width switching -------------------------------------------------
+   Content containers carry .width-slot (on top of container-fluid).
+   fluid (default): full width. boxed: cap like container-xl and center. */
+@media (min-width: 1200px) {
+  html[data-width="boxed"] .width-slot { max-width: 1140px; margin-inline: auto; }
+}
+@media (min-width: 1400px) {
+  html[data-width="boxed"] .width-slot { max-width: 1320px; margin-inline: auto; }
+}
+
+/* ---- layout settings control (sidebar footer + top bar) -------------- */
+.layout-settings { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+#topbar .layout-settings { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+.layout-setting { display: flex; align-items: center; gap: 8px; }
+.layout-setting-label { font-size: 0.75rem; color: var(--tblr-secondary, #667382); min-width: 28px; }
+.layout-settings .btn.active {
+  background: var(--tblr-primary, #066fd1);
+  border-color: var(--tblr-primary, #066fd1);
+  color: #fff;
+}
+
+/* ---- tag colours (solid, high-contrast) --------------------------------
+   tagColor() in app.js hashes each tag name to one of these classes, so a
+   tag wears the same saturated colour everywhere (badges, chips, picker,
+   sidebar counts). Backgrounds are Tabler's palette hues; text is white,
+   which stays readable on every one of them in both themes (yellow/lime
+   deliberately excluded — white text fails on them). */
+.badge.tagc-blue, .btn.tagc-blue { background-color: #066fd1; color: #fff; }
+.badge.tagc-azure, .btn.tagc-azure { background-color: #4299e1; color: #fff; }
+.badge.tagc-indigo, .btn.tagc-indigo { background-color: #4263eb; color: #fff; }
+.badge.tagc-purple, .btn.tagc-purple { background-color: #ae3ec9; color: #fff; }
+.badge.tagc-pink, .btn.tagc-pink { background-color: #d6336c; color: #fff; }
+.badge.tagc-red, .btn.tagc-red { background-color: #d63939; color: #fff; }
+.badge.tagc-orange, .btn.tagc-orange { background-color: #f76707; color: #fff; }
+.badge.tagc-green, .btn.tagc-green { background-color: #2fb344; color: #fff; }
+.badge.tagc-teal, .btn.tagc-teal { background-color: #0ca678; color: #fff; }
+.badge.tagc-cyan, .btn.tagc-cyan { background-color: #17a2b8; color: #fff; }
+
+/* ---- picked tag chips: gentle pop + check, never recolour --------------
+   A selected tag keeps its own tagc-* colour (background and text stay
+   exactly as unselected). Selection reads through three soft cues that
+   animate together on the spring curve: a small scale-up (1.05, with a
+   1px lift — transform only, so neighbours never shift), a deeper
+   shadow, and a check mark that expands/fades in before the label (the
+   pattern Material chips use). Unpicking reverses all three smoothly. */
+.tag-picker .btn, .chip-scroll .btn, .source-picker-chips .btn {
+  transition: transform var(--vault-dur) var(--vault-ease-spring),
+    box-shadow var(--vault-dur) var(--vault-ease),
+    background-color var(--vault-dur-fast) var(--vault-ease),
+    color var(--vault-dur-fast) var(--vault-ease),
+    border-color var(--vault-dur-fast) var(--vault-ease);
+}
+.btn.tag-picked {
+  transform: scale(1.05) translateY(-1px);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85), 0 4px 10px rgba(0, 0, 0, 0.28);
+  position: relative;
+  z-index: 1;
+}
+/* The check lives in every pickable chip but stays collapsed to zero
+   width until the chip is picked, so it grows in instead of popping. */
+.tag-check {
+  display: inline-block;
+  max-width: 0;
+  margin-right: 0;
+  opacity: 0;
+  overflow: hidden;
+  vertical-align: -0.12em;
+  transition: max-width var(--vault-dur) var(--vault-ease),
+    opacity var(--vault-dur-fast) var(--vault-ease),
+    margin-right var(--vault-dur) var(--vault-ease);
+}
+.btn.tag-picked .tag-check { max-width: 1.2em; margin-right: 0.2rem; opacity: 1; }
+
+/* ---- button press feedback ---------------------------------------------
+   Bootstrap's own .btn transition list, plus transform on the panel's
+   fast token, so every button answers a press with a slight settle. */
+.btn {
+  transition: color var(--vault-dur-fast) ease-in-out,
+    background-color var(--vault-dur-fast) ease-in-out,
+    border-color var(--vault-dur-fast) ease-in-out,
+    box-shadow var(--vault-dur-fast) ease-in-out,
+    transform var(--vault-dur-fast) var(--vault-ease);
+}
+.btn:active { transform: scale(0.97); }
+/* Picked chips keep their stronger pop while pressed, not the generic dip. */
+.btn.tag-picked:active { transform: scale(1.05) translateY(-1px); }
+
+/* ---- view entrances ------------------------------------------------------
+   Switching views fades the section in with a small rise; the renderers
+   add .stagger to a container and --i to its children for one pass only
+   (set by the goto* functions, never on optimistic re-renders or silent
+   refreshes), so cards/rows cascade in 30ms apart and then stop. */
+@keyframes vault-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.view-enter { animation: vault-enter var(--vault-dur-slow) var(--vault-ease-out) both; }
+.stagger > * {
+  animation: vault-enter var(--vault-dur) var(--vault-ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 30ms);
+}
+
+/* ---- toast (mutation success feedback) -----------------------------------
+   Minimal hand-rolled toast in Tabler's visual language (surface card,
+   border, floating shadow), sliding up from the bottom-right corner.
+   app.js creates the container on first use. */
+.vault-toasts {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 1090;
+  display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end;
+  pointer-events: none;
+}
+.vault-toast {
+  display: flex; align-items: center;
+  padding: 0.55rem 0.85rem;
+  background: var(--tblr-bg-surface, #fff);
+  color: var(--tblr-body-color, #1f2430);
+  border: 1px solid var(--tblr-border-color, #e6e7e9);
+  border-radius: 8px;
+  box-shadow: var(--tblr-box-shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.18));
+  animation: vault-toast-in var(--vault-dur) var(--vault-ease-out) both;
+  transition: opacity var(--vault-dur-fast) var(--vault-ease), transform var(--vault-dur-fast) var(--vault-ease);
+}
+.vault-toast .ti { color: var(--tblr-success, #2fb344); }
+.vault-toast.hide { opacity: 0; transform: translateY(4px); }
+@keyframes vault-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- content tweaks --------------------------------------------------- */
+.item-body { white-space: pre-wrap; max-height: 120px; overflow: hidden; overflow-wrap: anywhere; }
+.search-mirror { max-width: 100%; }
+
+/* ---- sidebar accordion (Tabler-style collapsible sub-nav) -------------- */
+.sub-nav { padding-left: 2.25rem; }
+.sub-nav .nav-link { padding-top: 0.3rem; padding-bottom: 0.3rem; font-size: 0.875rem; }
+.sub-link .badge { font-size: 0.7rem; }
+.nav-link-chevron { transition: transform var(--vault-dur) var(--vault-ease); display: inline-flex; }
+.nav-link[aria-expanded="false"] .nav-link-chevron { transform: rotate(-90deg); }
+#sidebar .navbar-footer { border-top: 1px solid var(--tblr-border-color, #e6e7e9); margin-top: 1rem; padding: 0.5rem 0.75rem; }
+#sidebar .navbar-footer .nav-link { border-radius: 6px; }
+
+/* ---- filter chip rows: horizontally scrollable, never overflow -------- */
+.chip-scroll { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.chip-scroll .btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* ---- dashboard stat cards ---------------------------------------------- */
+.stat-card { height: 100%; }
+.stat-card[data-stat-goto] { cursor: pointer; }
+.stat-number { font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
+.stat-icon { font-size: 1.25rem; color: var(--tblr-primary, #066fd1); display: inline-flex; }
+.activity-title { overflow-wrap: anywhere; }
+
+/* ---- todos (Tabler list-group rows: checkbox | title | meta) ------------
+   Rows are Bootstrap/Tabler .list-group-item inside a .list-group-flush
+   (the template's own list pattern — see the lists demo): the component
+   supplies the row borders and rhythm; only the flex slot layout, the
+   strike-through line and the phone wrap below stay panel-specific. */
+.todo-group { margin-top: 0.75rem; }
+.todo-group-title { font-weight: 700; margin-bottom: 0.25rem; }
+.todo-group-toggle {
+  display: flex; align-items: center; gap: 0.35rem;
+  background: none; border: none; padding: 0; cursor: pointer;
+  font: inherit; color: inherit;
+}
+.todo-group-chevron { transition: transform var(--vault-dur) var(--vault-ease); display: inline-flex; }
+.todo-group-toggle[aria-expanded="false"] .todo-group-chevron { transform: rotate(-90deg); }
+.todo-row {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding-top: 0.55rem; padding-bottom: 0.55rem;
+  transition: background-color var(--vault-dur-fast) var(--vault-ease);
+}
+.todo-row:hover { background-color: var(--tblr-bg-surface-secondary, #f6f8fb); }
+.todo-check { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin: 0; cursor: pointer; }
+.todo-main { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+/* Open todos stand out: slightly larger and bolder than finished ones,
+   which keep the regular weight/size under their strike-through grey. */
+.todo-title { font-weight: 600; font-size: 1.0625em; transition: color var(--vault-dur) var(--vault-ease); }
+/* The strike is a gradient line under the title text whose size the
+   toggle handler animates with WAAPI when a todo is (un)checked;
+   statically it just sits at 0% (open) or 100% (done). */
+.todo-title-text {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 0.09em;
+  background-repeat: no-repeat;
+  background-position: 0 58%;
+}
+.todo-title.is-done { font-weight: 500; font-size: 1em; }
+.todo-title.is-done .todo-title-text { background-size: 100% 0.09em; }
+.todo-sub { margin-top: 0.15rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem; }
+.todo-note { color: var(--tblr-secondary, #667382); font-size: 0.85rem; overflow-wrap: anywhere; }
+.todo-side {
+  flex: 0 0 auto; margin-left: auto;
+  display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; justify-content: flex-end;
+}
+.todo-when { font-size: 0.875rem; white-space: nowrap; display: inline-flex; align-items: center; }
+.todo-row.flash { animation: todo-flash 2s ease; }
+@keyframes todo-flash { 0%, 60% { background: var(--tblr-warning-lt, #fdf0d5); } 100% { background: transparent; } }
+
+/* ---- inline delete confirmation (replaces native confirm()) ------------
+   A single bar node that app.js relocates under the row/card being
+   deleted — one for todo rows (.todo-delete-confirm) and one for
+   section entry cards (.entry-delete-confirm), same look and motion.
+   It spans the row's full width — left and right edges flush with the
+   row itself, so the bar reads as an extension of that row (it sits in
+   the same list-group, inside the same card-body padding). The global
+   [hidden] rule above keeps it hidden despite display:flex. */
+.todo-delete-confirm, .entry-delete-confirm {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  margin: 0.35rem 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--tblr-danger, #d63939);
+  border-radius: 6px;
+  background: var(--tblr-danger-lt, #fbebeb);
+  /* Open/close height animation is driven by the slide helpers in
+     app.js (measured height + motion tokens), not a keyframe pop. */
+}
+
+/* ---- entry card action rows ----------------------------------------------
+   Every entry card (accounts / memory / resources) puts ALL its action
+   buttons — 去登录 / 看密码 / 编辑 / 删除 — in this one row, so 删除
+   always sits on the same line as the other actions instead of
+   dropping onto a line of its own. The row wraps as a whole group on
+   very narrow screens (flex-wrap), never splitting 删除 away first:
+   buttons keep DOM order and wrap only when the full set no longer
+   fits. Todo rows carry their 编辑/删除 in .todo-side, the same
+   one-row rule in row form. */
+.entry-actions {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+}
+
+/* ---- settings admin inline action panels ---------------------------------
+   Tag/source 改名 and 合并 in Settings expand this panel directly
+   under the admin row — the same inline pattern as the section
+   editors, no native prompt(). Tag 删除 reuses the shared
+   .entry-delete-confirm danger bar above. */
+.admin-action-panel {
+  margin: 0.5rem 0 0.15rem;
+  padding: 0.6rem;
+  border: 1px solid var(--tblr-border-color, #e2e5ea);
+  border-radius: 6px;
+  background: var(--tblr-bg-surface-secondary, #f6f8fb);
+}
+.admin-action-panel .admin-rename-input { flex: 1 1 10rem; max-width: 16rem; }
+
+/* ---- site & source icons -------------------------------------------------
+   Account tiles follow Tabler's avatar pattern at 2rem: a rounded
+   square carrying either a Tabler brand glyph on the brand colour
+   (known brands), or the site's own favicon — an <img> layered over a
+   first-letter tile that removes itself when the favicon cannot be
+   used (see accountIconHtml in app.js), so a tile never shows a
+   broken image. The img paints on a white ground, like the site
+   icons in password managers, so transparent favicons read in both
+   themes; brand and letter tiles carry their own colours. */
+.site-avatar { width: 2rem; height: 2rem; font-size: 1.15rem; flex: 0 0 auto; position: relative; overflow: hidden; }
+.site-avatar-sm { width: 1.5rem; height: 1.5rem; font-size: 0.9rem; }
+.site-avatar-fallback { background: var(--tblr-secondary-lt, #eef1f5); color: var(--tblr-secondary, #667382); }
+.site-avatar-letter { font-weight: 700; line-height: 1; }
+.site-avatar-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+/* Memory-source favicons sit inside the purple source badge / chips at
+   text size, next to the glyph icons the other sources use. */
+.source-favicon { width: 1em; height: 1em; vertical-align: -0.12em; margin-right: 0.25rem; border-radius: 2px; }
+
+/* ---- soft-deleted todo rows ----------------------------------------------
+   Binned rows keep the row layout but read as inactive: dimmed as a
+   whole, with the title in the secondary colour (set in the markup). */
+.todo-row-deleted { opacity: 0.72; }
+.todo-row-deleted .todo-title { font-weight: 500; font-size: 1em; }
+
+/* ---- automations (dashboard mirror list) ---------------------------------
+   Also a Tabler list-group now: .list-group-item supplies the row
+   borders/padding, so no panel CSS remains here but the wrap guard. */
+.automation-desc { overflow-wrap: anywhere; }
+
+/* ---- tag picker ---------------------------------------------------------- */
+.tag-picker-chips { min-height: 2rem; }
+.tag-picker .btn { white-space: normal; text-align: left; }
+
+/* ---- mobile / narrow screens ----------------------------------------------
+   Breakpoints: phones 360-430px, tablets 768px, desktop 1200px+.
+   No fixed widths anywhere in the new markup; grids collapse via the
+   col-* classes in index.html. These rules guard the remaining spots:
+   date/time inputs, long words in cards, and iOS input zoom. */
+input[type="date"], input[type="datetime-local"] { min-width: 0; }
+.card-title, .card-body { overflow-wrap: anywhere; }
+@media (max-width: 767.98px) {
+  .form-control, .form-select { font-size: 1rem; } /* = mobile base (16px): no iOS focus zoom */
+  .stat-number { font-size: 1.4rem; }
+  .page-title { font-size: 1.25rem; }
+  /* Only the add form's submit goes full-width on phones (it also carries
+     w-100 in the markup). This must NOT hit the tag/source picker chips in
+     these forms — a blanket `.btn { width: 100% }` turned every chip into
+     a full-row box. */
+  #todo-add-form button[type="submit"] { width: 100%; }
+}
+
+/* ---- phones: todo meta moves to its own line --------------------------
+   .todo-side is flex-shrink: 0 with nowrap dates; on a 360-430px screen
+   it is ~330px wide, which squeezed .todo-main down to min-content
+   (one CJK character per line). Let the row wrap instead: line 1 is
+   checkbox + title (title keeps flex: 1 1 auto + min-width: 0 and wraps
+   normally), line 2 is the whole meta group, left-aligned under the
+   title. Desktop layout is untouched. */
+@media (max-width: 575.98px) {
+  .todo-row { flex-wrap: wrap; }
+  .todo-main { flex: 1 1 0; min-width: 0; }
+  .todo-side {
+    flex: 1 1 100%;
+    margin-left: 0;
+    padding-left: 1.75rem; /* checkbox width + row gap: align under title */
+    justify-content: flex-start;
+  }
+}
+
+/* ---- reduced motion -------------------------------------------------------
+   Honour the OS setting the way Tabler's own hover-lift does: displacement,
+   scaling and rotation go away entirely; state changes apply instantly.
+   (The slide helpers and WAAPI animations in app.js check the same media
+   query and skip straight to the end state.) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .btn.tag-picked, .btn:active { transform: none; }
+  .nav-link[aria-expanded="false"] .nav-link-chevron,
+  .todo-group-toggle[aria-expanded="false"] .todo-group-chevron { transform: none; }
+}
+
+/* ---- fallback if the Tabler CDN is unreachable ------------------------
+   app.js adds .tabler-missing to <html> when Tabler's CSS variables are
+   absent. These minimal rules keep the page structured and usable;
+   they are inert when Tabler loads normally. */
+html.tabler-missing body { font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; }
+html.tabler-missing .navbar-vertical,
+html.tabler-missing #topbar { display: block; border-bottom: 1px solid #d4d8de; padding: 10px 16px; }
+html.tabler-missing[data-bs-navbar-position="vertical"] #topbar { display: none; }
+html.tabler-missing:not([data-bs-navbar-position="vertical"]) .navbar-vertical { display: none; }
+html.tabler-missing .navbar-nav { list-style: none; display: flex; gap: 12px; padding: 0; margin: 8px 0; }
+html.tabler-missing .navbar-toggler { display: none; }
+html.tabler-missing .collapse { display: block; }
+html.tabler-missing .page-wrapper { padding: 16px; max-width: 960px; margin: 0 auto; }
+html.tabler-missing .card { border: 1px solid #e2e5ea; border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; }
+html.tabler-missing .form-control { width: 100%; padding: 8px 10px; border: 1px solid #d4d8de; border-radius: 6px; margin-bottom: 6px; }
+html.tabler-missing .btn { display: inline-block; padding: 6px 12px; border: 1px solid #1f2430; border-radius: 6px; background: #fff; color: #1f2430; cursor: pointer; text-decoration: none; }
+html.tabler-missing .btn.active { background: #1f2430; color: #fff; }
+html.tabler-missing .badge { background: #eef1f5; border-radius: 999px; padding: 1px 8px; font-size: 0.75rem; }
+
+/* Logout entry (sidebar footer + topbar): a POST form whose submit
+   button must read exactly like the neighbouring nav-links. */
+.logout-form { margin: 0; }
+.logout-form button.nav-link {
+  background: none; border: 0; width: 100%; text-align: left; cursor: pointer;
+}
+
+/* ---- back-to-top floating button -------------------------------------
+   Fixed bottom-right on every view; app.js toggles [hidden] once the
+   page scrolls past about one viewport. Appearing uses the standard
+   duration + entrance easing from the motion tokens (the global
+   reduced-motion block above flattens it to instant). */
+.back-to-top {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1030;
+  border-radius: 50%;
+  box-shadow: 0 8px 24px rgba(4, 32, 69, 0.28);
+}
+.back-to-top:not([hidden]) { animation: back-top-in var(--vault-dur) var(--vault-ease-out); }
+@keyframes back-top-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}

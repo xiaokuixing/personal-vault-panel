@@ -1,0 +1,29 @@
+# Cloudflare Worker config. Do not put any token/secret in this file;
+# secrets go in `wrangler secret put` (e.g. GITHUB_TOKEN) at deploy time.
+# Note: production deploys currently go through the Cloudflare API helper
+# (cf.py, see the custom.cloudflare connector doc), not wrangler deploy.
+name = "personal-vault"
+main = "src/worker.js"
+compatibility_date = "2024-11-01"
+
+# Serve the panel page (public/) as static assets alongside the Worker API.
+# run_worker_first: asset requests must pass through the Worker first —
+# the assets layer serves its responses WITHOUT a Content-Type header,
+# and src/worker.js fills the type in from the file extension (an SVG
+# <img> renders only with an explicit image/svg+xml). Without this,
+# requests matching an asset bypass the Worker entirely. (The cf.py
+# deploy helper sets the same flag via the upload metadata.)
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+# Status:
+# 1. DONE: createGitHubStorage(env) implemented in src/github-storage.mjs.
+# 2. DONE: GITHUB_TOKEN secret set on the Worker (fine-grained, single
+#    private repo only). Verified present in bindings after deploys.
+# 3. Password gate lives in src/worker.js (login page + PANEL_PASSWORD
+#    secret + API_TOKEN bearer secret) — Cloudflare Access was dropped
+#    because editing its policies required a payment-backed Zero Trust
+#    activation. PANEL_PASSWORD / API_TOKEN are Worker secrets too,
+#    never values in this file.
